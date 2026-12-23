@@ -6,7 +6,6 @@ import {
   Image,
   Modal,
   TouchableOpacity,
-  Alert,
   SafeAreaView,
   StyleSheet,
 } from 'react-native';
@@ -20,6 +19,7 @@ import AppTextInput from '../../components/AppTextInput';
 import PhotoPicker from '../../components/PhotoPicker';
 import StatusBadge from '../../components/StatusBadge';
 import EmptyState from '../../components/EmptyState';
+import { confirmAction, showError, showSuccess, showWarning } from '../../utils/feedback';
 
 function PhotoGrid({ photos, onPress, emptyText }) {
   const { colors, spacing, borderRadius, fontSizes } = useTheme();
@@ -62,47 +62,43 @@ export default function ReturnManagementScreen({ navigation, route }) {
   const completed = booking.status === 'completed';
 
   function handlePhotos(stage, photos) {
-    saveConditionPhotos(booking.id, stage, photos);
+    const result = saveConditionPhotos(booking.id, stage, photos);
+    if (!result.ok) showError('Could not save photos', result.error);
   }
 
   function handleReturnTool() {
-    Alert.alert(
-      'Return tool?',
-      'Confirm you have handed the tool back and uploaded return condition photos.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Return Tool',
-          onPress: () => {
-            const result = submitReturn(booking.id);
-            if (!result.ok) Alert.alert('Could not return tool', result.error);
-            else Alert.alert('Return submitted', 'The owner can now inspect the photos and confirm the return.');
-          },
-        },
-      ],
-    );
+    confirmAction({
+      title: 'Return tool?',
+      message: 'Confirm you have handed the tool back and uploaded return condition photos.',
+      confirmLabel: 'Return Tool',
+      destructive: false,
+      onConfirm: () => {
+        const result = submitReturn(booking.id);
+        if (!result.ok) showError('Could not return tool', result.error);
+        else showSuccess('Return submitted', 'The owner can now inspect the photos and confirm the return.');
+      },
+    });
   }
 
   function handleConfirmReturn() {
     const report = damageNote.trim() || null;
-    Alert.alert(
-      report ? 'Confirm return & report damage?' : 'Confirm return?',
-      report
+    confirmAction({
+      title: report ? 'Confirm return & report damage?' : 'Confirm return?',
+      message: report
         ? 'The deposit will be marked as disputed due to the reported damage.'
         : 'The booking will be completed and the refundable deposit marked as refunded (simulated).',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Return',
-          style: 'default',
-          onPress: () => {
-            const result = confirmReturn(booking.id, report);
-            if (!result.ok) Alert.alert('Could not confirm', result.error);
-            else Alert.alert('Return confirmed', report ? 'Damage report saved and deposit disputed.' : 'Deposit refund recorded (simulated).');
-          },
-        },
-      ],
-    );
+      confirmLabel: 'Confirm Return',
+      destructive: false,
+      onConfirm: () => {
+        const result = confirmReturn(booking.id, report);
+        if (!result.ok) showError('Could not confirm', result.error);
+        else if (report) {
+          showWarning('Return confirmed with damage report', 'Damage report saved and deposit marked as disputed.');
+        } else {
+          showSuccess('Return confirmed', 'Deposit refund recorded (simulated).');
+        }
+      },
+    });
   }
 
   return (

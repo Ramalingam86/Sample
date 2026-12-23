@@ -5,7 +5,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   SafeAreaView,
   StyleSheet,
 } from 'react-native';
@@ -15,6 +14,7 @@ import { isValidPhone } from '../../utils/validation';
 import AppTextInput from '../../components/AppTextInput';
 import AppButton from '../../components/AppButton';
 import PhotoPicker from '../../components/PhotoPicker';
+import { showError, showSuccess } from '../../utils/feedback';
 
 export default function EditProfileScreen({ navigation }) {
   const { colors, spacing, fontSizes } = useTheme();
@@ -28,23 +28,35 @@ export default function EditProfileScreen({ navigation }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  function handleSave() {
-    if (!form.name.trim()) { setError('Name is required'); return; }
-    if (!isValidPhone(form.phone)) { setError('Enter a valid phone number'); return; }
+  async function handleSave() {
+    if (!form.name.trim()) {
+      setError('Name is required');
+      showError('Check your profile', 'Name is required.');
+      return;
+    }
+    if (!isValidPhone(form.phone)) {
+      setError('Enter a valid phone number');
+      showError('Check your profile', 'Enter a valid phone number.');
+      return;
+    }
     setError(null);
     setSaving(true);
-    updateProfile({
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      location: form.location.trim() || 'Maple Street',
-      photo: photo[0] || null,
-    })
-      .then(() => {
-        Alert.alert('Profile updated', 'Your neighbour profile has been saved.', [
+    try {
+      const result = await updateProfile({
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        location: form.location.trim() || 'Maple Street',
+        photo: photo[0] || null,
+      });
+      if (!result.ok) showError('Could not save profile', result.error || 'Please try again.');
+      else {
+        showSuccess('Profile updated', 'Your neighbour profile has been saved.', [
           { text: 'OK', onPress: () => navigation.goBack() },
         ]);
-      })
-      .finally(() => setSaving(false));
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (

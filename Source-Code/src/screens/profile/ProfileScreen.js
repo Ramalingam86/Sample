@@ -5,7 +5,6 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  Alert,
   SafeAreaView,
   StyleSheet,
 } from 'react-native';
@@ -21,6 +20,7 @@ import AppButton from '../../components/AppButton';
 import EmptyState from '../../components/EmptyState';
 import StatusBadge from '../../components/StatusBadge';
 import { formatShortDate } from '../../utils/dateUtils';
+import { confirmAction, showSuccess } from '../../utils/feedback';
 
 export default function ProfileScreen({ navigation }) {
   const { colors, spacing, borderRadius, fontSizes, shadows } = useTheme();
@@ -43,10 +43,15 @@ export default function ProfileScreen({ navigation }) {
   );
 
   function confirmLogout() {
-    Alert.alert('Log out?', 'You can log back in anytime with your email and password.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout() },
-    ]);
+    confirmAction({
+      title: 'Log out?',
+      message: 'You can log back in anytime with your email and password.',
+      confirmLabel: 'Log out',
+      onConfirm: async () => {
+        await logout();
+        showSuccess('Logged out', 'You have been signed out. Log in anytime to continue.');
+      },
+    });
   }
 
   return (

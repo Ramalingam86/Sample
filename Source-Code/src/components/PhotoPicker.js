@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Image, Alert, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { showError, showToast } from '../utils/feedback';
 
 export async function pickImageAsync() {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    Alert.alert('Permission needed', 'Please allow gallery access to choose a tool photo.');
+    showError('Permission needed', 'Please allow gallery access to choose a tool photo.');
     return null;
   }
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -27,9 +28,12 @@ export default function PhotoPicker({ label = 'Tool photo', photos = [], onPhoto
     setPicking(true);
     try {
       const uri = await pickImageAsync();
-      if (uri) onPhotosChange([...photos, uri].slice(0, max));
+      if (uri) {
+        onPhotosChange([...photos, uri].slice(0, max));
+        showToast('success', `${label} added`, 'Photo updated.');
+      }
     } catch (error) {
-      Alert.alert('Could not pick image', 'Please try again or skip adding a photo.');
+      showError('Could not pick image', 'Please try again or skip adding a photo.');
     } finally {
       setPicking(false);
     }
@@ -46,7 +50,10 @@ export default function PhotoPicker({ label = 'Tool photo', photos = [], onPhoto
           <View key={`${uri}_${index}`} style={styles.thumbWrap}>
             <Image source={{ uri }} style={[styles.thumb, { borderRadius: borderRadius.md }]} />
             <TouchableOpacity
-              onPress={() => onPhotosChange(photos.filter((_, i) => i !== index))}
+              onPress={() => {
+                onPhotosChange(photos.filter((_, i) => i !== index));
+                showToast('info', 'Photo removed', `${label} updated.`);
+              }}
               style={[styles.remove, { backgroundColor: colors.dangerRed, borderRadius: borderRadius.pill }]}
             >
               <Ionicons name="close" size={14} color={colors.white} />

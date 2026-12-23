@@ -5,7 +5,6 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  Alert,
   SafeAreaView,
   StyleSheet,
   useWindowDimensions,
@@ -24,6 +23,7 @@ import RatingStars from '../../components/RatingStars';
 import EmptyState from '../../components/EmptyState';
 import { addDays, formatDisplayDate, toISODate } from '../../utils/dateUtils';
 import { calculateRental } from '../../utils/bookingUtils';
+import { confirmAction, showError, showSuccess } from '../../utils/feedback';
 
 export default function ToolDetailsScreen({ navigation, route }) {
   const { colors, spacing, borderRadius, fontSizes } = useTheme();
@@ -66,21 +66,21 @@ export default function ToolDetailsScreen({ navigation, route }) {
   function handleRequest() {
     const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     if (!datePattern.test(startDate) || !datePattern.test(endDate) || Number.isNaN(new Date(startDate).getTime()) || Number.isNaN(new Date(endDate).getTime())) {
-      Alert.alert('Invalid dates', 'Use the date picker or YYYY-MM-DD format for both dates.');
+      showError('Invalid dates', 'Use the date picker or YYYY-MM-DD format for both dates.');
       return;
     }
     if (invalidRange) {
-      Alert.alert('Invalid dates', 'End date must be the same as or after the start date.');
+      showError('Invalid dates', 'End date must be the same as or after the start date.');
       return;
     }
     setSubmitting(true);
     try {
       const result = requestBooking({ tool, startDate, endDate, message });
       if (!result.ok) {
-        Alert.alert('Request not sent', result.error);
+        showError('Request not sent', result.error);
         return;
       }
-      Alert.alert('Request sent!', `Your request for ${tool.name} is waiting for ${tool.ownerName} to approve.`, [
+      showSuccess('Request sent!', `Your request for ${tool.name} is waiting for ${tool.ownerName} to approve.`, [
         { text: 'View bookings', onPress: () => navigation.navigate('My Bookings') },
         { text: 'OK' },
       ]);
@@ -90,23 +90,26 @@ export default function ToolDetailsScreen({ navigation, route }) {
   }
 
   function handleToggleAvailability() {
-    const result = updateTool(tool.id, { available: tool.available === false });
-    if (!result.ok) Alert.alert('Could not update', result.error);
+    const nextAvailable = tool.available === false;
+    const result = updateTool(tool.id, { available: nextAvailable });
+    if (!result.ok) showError('Could not update', result.error);
+    else showSuccess('Availability updated', `${tool.name} is now marked ${nextAvailable ? 'available' : 'unavailable'}.`);
   }
 
   function handleDelete() {
-    Alert.alert('Delete listing?', `Remove ${tool.name} from ToolShare?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          const result = deleteTool(tool.id);
-          if (result.ok) navigation.goBack();
-          else Alert.alert('Could not delete', result.error);
-        },
+    confirmAction({
+      title: 'Delete listing?',
+      message: `Remove ${tool.name} from ToolShare?`,
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        const result = deleteTool(tool.id);
+        if (result.ok) {
+          showSuccess('Listing deleted', `${tool.name} was removed from ToolShare.`, () => navigation.goBack());
+        } else {
+          showError('Could not delete', result.error);
+        }
       },
-    ]);
+    });
   }
 
   return (

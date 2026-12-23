@@ -15,6 +15,7 @@ import { CATEGORIES } from '../../utils/sampleTools';
 import ToolCard from '../../components/ToolCard';
 import CategoryChips from '../../components/CategoryChips';
 import EmptyState from '../../components/EmptyState';
+import { showToast } from '../../utils/feedback';
 
 export default function ExploreScreen({ navigation }) {
   const { colors, spacing, borderRadius, fontSizes, shadows } = useTheme();
@@ -55,7 +56,7 @@ export default function ExploreScreen({ navigation }) {
             style={[styles.searchInput, { color: colors.text, fontSize: fontSizes.md }]}
           />
           {search ? (
-            <TouchableOpacity onPress={() => setSearch('')}>
+            <TouchableOpacity onPress={() => { setSearch(''); showToast('info', 'Search cleared', 'Showing all neighbourhood tools.'); }}>
               <Ionicons name="close-circle" size={18} color={colors.mutedText} />
             </TouchableOpacity>
           ) : null}
@@ -65,7 +66,14 @@ export default function ExploreScreen({ navigation }) {
           <CategoryChips categories={CATEGORIES} selected={category} onSelect={setCategory} />
         </View>
 
-        <TouchableOpacity onPress={() => setOnlyAvailable((prev) => !prev)} style={styles.availableRow}>
+        <TouchableOpacity
+          onPress={() => {
+            const next = !onlyAvailable;
+            setOnlyAvailable(next);
+            showToast('success', next ? 'Available tools only' : 'Showing all tools', next ? 'Unavailable listings hidden.' : 'Availability filter cleared.');
+          }}
+          style={styles.availableRow}
+        >
           <Ionicons
             name={onlyAvailable ? 'checkbox' : 'checkbox-outline'}
             size={18}

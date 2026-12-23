@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { showAuthSuccess, showError } from '../utils/feedback';
 import { createId, readJSON, removeKey, STORAGE_KEYS, writeJSON } from '../utils/storage';
 
 const AuthContext = createContext(null);
@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
     if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
       const message = 'Email already registered';
       setError(message);
-      Alert.alert('Registration failed', message);
+      showError('Registration failed', message);
       return { ok: false, error: message };
     }
     const newUser = {
@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
     await writeJSON(STORAGE_KEYS.session, safeUser);
     setUsers(nextUsers);
     setUser(safeUser);
+    showAuthSuccess('Account created!', `Welcome to ToolShare, ${safeUser.name}. You can now borrow and list tools.`);
     return { ok: true, user: safeUser };
   }, [users]);
 
@@ -65,18 +66,19 @@ export function AuthProvider({ children }) {
     if (!found) {
       const message = 'No account found for this email';
       setError(message);
-      Alert.alert('Login failed', message);
+      showError('Login failed', message);
       return { ok: false, error: message };
     }
     if (found.password !== password) {
       const message = 'Wrong password';
       setError(message);
-      Alert.alert('Login failed', message);
+      showError('Login failed', message);
       return { ok: false, error: message };
     }
     const safeUser = stripPassword(found);
     await writeJSON(STORAGE_KEYS.session, safeUser);
     setUser(safeUser);
+    showAuthSuccess('Welcome back!', `Signed in as ${safeUser.name}.`);
     return { ok: true, user: safeUser };
   }, [users]);
 

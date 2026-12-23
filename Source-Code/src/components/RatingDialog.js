@@ -4,6 +4,7 @@ import { useTheme } from '../context/ThemeContext';
 import RatingStars from './RatingStars';
 import AppTextInput from './AppTextInput';
 import AppButton from './AppButton';
+import { showToast } from '../utils/feedback';
 
 export default function RatingDialog({ visible, title, onClose, onSubmit, submitting = false }) {
   const { colors, spacing, borderRadius, fontSizes } = useTheme();
@@ -26,7 +27,14 @@ export default function RatingDialog({ visible, title, onClose, onSubmit, submit
             Your feedback helps neighbours lend and borrow with confidence.
           </Text>
           <View style={styles.stars}>
-            <RatingStars value={rating} onChange={setRating} size={34} />
+            <RatingStars
+              value={rating}
+              onChange={(value) => {
+                setRating(value);
+                showToast('info', `${value} star${value === 1 ? '' : 's'} selected`, 'Ready to submit your rating.');
+              }}
+              size={34}
+            />
           </View>
           <AppTextInput
             label="Written feedback (optional)"

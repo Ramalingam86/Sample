@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   SafeAreaView,
   StyleSheet,
 } from 'react-native';
@@ -19,6 +18,7 @@ import AppButton from '../../components/AppButton';
 import EmptyState from '../../components/EmptyState';
 import RatingDialog from '../../components/RatingDialog';
 import { daysLeft, formatDueLabel, formatShortDate, isDueToday, isOverdue } from '../../utils/dateUtils';
+import { confirmAction, showError, showSuccess } from '../../utils/feedback';
 
 const SECTIONS = [
   { key: 'pending', title: 'Pending' },
@@ -58,30 +58,33 @@ export default function BookingsScreen({ navigation }) {
     };
   }, [myBookings]);
 
-  function confirmAction(title, message, action) {
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Confirm', style: 'destructive', onPress: action },
-    ]);
-  }
-
   function handleApprove(booking) {
     const result = approveBooking(booking.id);
-    if (!result.ok) Alert.alert('Cannot approve', result.error);
-    else Alert.alert('Approved', 'The borrower can now complete the simulated deposit payment.');
+    if (!result.ok) showError('Cannot approve', result.error);
+    else showSuccess('Request approved', `The borrower can now complete the simulated deposit payment for ${booking.toolName}.`);
   }
 
   function handleReject(booking) {
-    confirmAction('Reject request?', `Decline ${booking.borrowerName}'s request for ${booking.toolName}?`, () => {
-      const result = rejectBooking(booking.id);
-      if (!result.ok) Alert.alert('Could not reject', result.error);
+    confirmAction({
+      title: 'Reject request?',
+      message: `Decline ${booking.borrowerName}'s request for ${booking.toolName}?`,
+      onConfirm: () => {
+        const result = rejectBooking(booking.id);
+        if (!result.ok) showError('Could not reject', result.error);
+        else showSuccess('Request rejected', `${booking.borrowerName}'s request for ${booking.toolName} was declined.`);
+      },
     });
   }
 
   function handleCancel(booking) {
-    confirmAction('Cancel booking?', `Cancel the booking for ${booking.toolName}?`, () => {
-      const result = cancelBooking(booking.id);
-      if (!result.ok) Alert.alert('Could not cancel', result.error);
+    confirmAction({
+      title: 'Cancel booking?',
+      message: `Cancel the booking for ${booking.toolName}?`,
+      onConfirm: () => {
+        const result = cancelBooking(booking.id);
+        if (!result.ok) showError('Could not cancel', result.error);
+        else showSuccess('Booking cancelled', `The booking for ${booking.toolName} has been cancelled.`);
+      },
     });
   }
 
@@ -95,10 +98,10 @@ export default function BookingsScreen({ navigation }) {
         rating,
         comment,
       });
-      if (!result.ok) Alert.alert('Could not submit review', result.error);
+      if (!result.ok) showError('Could not submit review', result.error);
       else {
         setRatingTarget(null);
-        Alert.alert('Thanks!', 'Your review has been saved.');
+        showSuccess('Thanks!', 'Your rating and review have been saved.');
       }
     } finally {
       setRatingSubmitting(false);

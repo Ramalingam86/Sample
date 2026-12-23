@@ -5,6 +5,7 @@ import { useBookings } from '../../context/BookingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatDisplayDate } from '../../utils/dateUtils';
 import { PAYMENT_MODE } from '../../utils/paymentService';
+import { showError, showSimulated } from '../../utils/feedback';
 import AppButton from '../../components/AppButton';
 import EmptyState from '../../components/EmptyState';
 
@@ -28,8 +29,15 @@ export default function PaymentSummaryScreen({ navigation, route }) {
     setProcessing(true);
     try {
       const result = await payBooking(booking.id);
-      if (!result.ok) return;
-      navigation.replace('ReturnManagement', { bookingId: booking.id });
+      if (!result.ok) {
+        showError('Payment not completed', result.error || 'Please try again.');
+        return;
+      }
+      showSimulated(
+        'SIMULATED PAYMENT SUCCESSFUL',
+        `No real funds were charged. Transaction ID: ${result.payment?.transactionId || 'SIMULATED'}. Your $${pricing.deposit ?? 0} deposit is held (simulated).`,
+        [{ text: 'OK', onPress: () => navigation.replace('ReturnManagement', { bookingId: booking.id }) }],
+      );
     } finally {
       setProcessing(false);
     }

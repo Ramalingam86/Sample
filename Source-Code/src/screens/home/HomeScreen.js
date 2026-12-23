@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   SafeAreaView,
   StyleSheet,
 } from 'react-native';
@@ -19,6 +18,7 @@ import { formatLongDate, isDueToday, isOverdue } from '../../utils/dateUtils';
 import ToolCard from '../../components/ToolCard';
 import CategoryChips from '../../components/CategoryChips';
 import EmptyState from '../../components/EmptyState';
+import { confirmAction, showSuccess, showToast } from '../../utils/feedback';
 
 const CATEGORY_EMOJI = {
   'Power Tools': '🔌',
@@ -60,10 +60,21 @@ export default function HomeScreen({ navigation }) {
   );
 
   function confirmLogout() {
-    Alert.alert('Log out?', 'You will stay signed out until you log in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout() },
-    ]);
+    confirmAction({
+      title: 'Log out?',
+      message: 'You will stay signed out until you log in again.',
+      confirmLabel: 'Log out',
+      onConfirm: async () => {
+        await logout();
+        showSuccess('Logged out', 'You have been signed out. Log in anytime to continue.');
+      },
+    });
+  }
+
+  function selectCategory(cat) {
+    const next = category === cat ? null : cat;
+    setCategory(next);
+    showToast('info', next ? `Category: ${next}` : 'All categories', next ? 'Home listings filtered.' : 'Category filter cleared.');
   }
 
   return (
@@ -101,7 +112,7 @@ export default function HomeScreen({ navigation }) {
               style={[styles.searchInput, { color: colors.text, fontSize: fontSizes.md }]}
             />
             {search ? (
-              <TouchableOpacity onPress={() => setSearch('')}>
+              <TouchableOpacity onPress={() => { setSearch(''); showToast('info', 'Search cleared', 'Showing all neighbourhood tools.'); }}>
                 <Ionicons name="close-circle" size={18} color={colors.mutedText} />
               </TouchableOpacity>
             ) : null}
@@ -129,7 +140,7 @@ export default function HomeScreen({ navigation }) {
             {CATEGORIES.map((cat) => (
               <TouchableOpacity
                 key={cat}
-                onPress={() => setCategory(category === cat ? null : cat)}
+                onPress={() => selectCategory(cat)}
                 style={[
                   styles.categoryTile,
                   {

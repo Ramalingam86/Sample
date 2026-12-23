@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { showToast } from '../utils/feedback';
 
 export default function CategoryChips({ categories, selected, onSelect, horizontal = true }) {
   const { colors, spacing, borderRadius, fontSizes } = useTheme();
@@ -12,7 +13,11 @@ export default function CategoryChips({ categories, selected, onSelect, horizont
       return (
         <TouchableOpacity
           key={category}
-          onPress={() => onSelect(category === 'All' ? null : category)}
+          onPress={() => {
+            const next = category === 'All' ? null : category;
+            onSelect(next);
+            showToast('info', next ? `Category: ${next}` : 'All categories', next ? 'Selection updated.' : 'Category filter cleared.');
+          }}
           style={[
             styles.chip,
             {

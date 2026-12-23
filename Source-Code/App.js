@@ -9,6 +9,7 @@ import { ToolsProvider } from './src/context/ToolsContext';
 import { BookingsProvider } from './src/context/BookingsContext';
 import { ReviewsProvider } from './src/context/ReviewsContext';
 import RootNavigator from './src/navigation/RootNavigator';
+import ToastHost from './src/components/ToastHost';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
               <ReviewsProvider>
                 <StatusBar style="dark" />
                 <RootNavigator />
+                <ToastHost />
               </ReviewsProvider>
             </BookingsProvider>
           </ToolsProvider>

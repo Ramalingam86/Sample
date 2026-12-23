@@ -5,7 +5,6 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   TouchableOpacity,
   SafeAreaView,
   StyleSheet,
@@ -22,6 +21,7 @@ import AppButton from '../../components/AppButton';
 import CategoryChips from '../../components/CategoryChips';
 import PhotoPicker from '../../components/PhotoPicker';
 import DateField from '../../components/DateField';
+import { confirmAction, showError, showSuccess, showToast } from '../../utils/feedback';
 
 const INITIAL_FORM = {
   name: '',
@@ -70,20 +70,26 @@ export default function AddToolScreen({ navigation, route }) {
     if (!dateStr) return;
     setAvailableDates((prev) => (prev.includes(dateStr) ? prev : [...prev, dateStr].sort()));
     setPickedDate(dateStr);
+    showToast('success', 'Available date added', `${formatShortDate(dateStr)} added to your listing.`);
   }
 
   function handleCancel() {
-    Alert.alert('Discard tool?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => navigation.goBack() },
-    ]);
+    confirmAction({
+      title: 'Discard tool?',
+      message: 'Your unsaved changes will be lost.',
+      confirmLabel: 'Discard',
+      onConfirm: () => {
+        navigation.goBack();
+        showToast('info', 'Changes discarded', 'No listing was saved.');
+      },
+    });
   }
 
   async function handleSave() {
     console.log('[ToolShare] Add tool values:', form, { photos, availableDates, available });
     setTouched({ name: true, category: true, description: true, dailyPrice: true, weekendPrice: true, deposit: true });
     if (!valid) {
-      Alert.alert('Check your listing', 'Please complete all required fields with valid amounts.');
+      showError('Check your listing', 'Please complete all required fields with valid amounts.');
       return;
     }
     setSaving(true);
@@ -104,12 +110,14 @@ export default function AddToolScreen({ navigation, route }) {
         ? updateTool(editingTool.id, payload)
         : addTool(payload);
       if (!result.ok) {
-        Alert.alert('Could not save tool', result.error || 'Please try again.');
+        showError('Could not save tool', result.error || 'Please try again.');
         return;
       }
-      Alert.alert('Saved!', editingTool ? 'Your tool listing was updated.' : 'Your tool is now visible to neighbours.', [
-        { text: 'OK', onPress: () => navigation.navigate('Explore') },
-      ]);
+      showSuccess(
+        editingTool ? 'Listing updated!' : 'Tool listed!',
+        editingTool ? 'Your tool listing was updated.' : 'Your tool is now visible to neighbours.',
+        [{ text: 'OK', onPress: () => navigation.navigate('Explore') }],
+      );
     } finally {
       setSaving(false);
     }
@@ -172,7 +180,10 @@ export default function AddToolScreen({ navigation, route }) {
                 return (
                   <TouchableOpacity
                     key={condition}
-                    onPress={() => update('condition', condition)}
+                    onPress={() => {
+                      update('condition', condition);
+                      showToast('info', `Condition: ${condition}`, 'Tool condition updated.');
+                    }}
                     style={[
                       styles.conditionChip,
                       {
@@ -230,7 +241,11 @@ export default function AddToolScreen({ navigation, route }) {
             />
 
             <TouchableOpacity
-              onPress={() => setAvailable((prev) => !prev)}
+              onPress={() => {
+                const next = !available;
+                setAvailable(next);
+                showToast('success', next ? 'Available to borrow' : 'Marked unavailable', 'Listing availability updated.');
+              }}
               style={[styles.toggleRow, { borderColor: colors.border }]}
             >
               <Ionicons
@@ -254,7 +269,10 @@ export default function AddToolScreen({ navigation, route }) {
                 {availableDates.map((date) => (
                   <TouchableOpacity
                     key={date}
-                    onPress={() => setAvailableDates((prev) => prev.filter((d) => d !== date))}
+                    onPress={() => {
+                      setAvailableDates((prev) => prev.filter((d) => d !== date));
+                      showToast('info', 'Available date removed', `${formatShortDate(date)} removed from your listing.`);
+                    }}
                     style={[styles.dateChip, { backgroundColor: colors.secondaryGreen }]}
                   >
                     <Text style={[styles.dateChipText, { color: colors.primaryGreen, fontSize: fontSizes.xs }]}>
