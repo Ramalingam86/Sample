@@ -18,6 +18,14 @@
 **/keylogger/Windows/*.obj
 **/keylogger/Windows/*.pdb
 
+# Node / Expo dependencies
+**/node_modules/
+**/.expo/
+**/dist/
+
+# Local verification screenshots
+**/assets/screenshots/
+
 # OS noise
 .DS_Store
 Thumbs.db

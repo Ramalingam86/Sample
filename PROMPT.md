@@ -8,9 +8,9 @@
 ```text
 Build a mobile application with Flutter.
 
-App name: <YOUR APP NAME>
-Statement: <1-2 lines: what the app does, and who it is for>
-Outcome: <1-2 lines: what "done" looks like when you open the app>
+App name: ToolShare
+Statement: A neighbourhood toll-lending app.residents list rarely used tools such as drills,ladders and pressure washers,neighbours request them for a day or weekend with a small deposit,and the app handles return reminders,condition photos and simple ratings.
+Outcome: Neighbours save money by borrowing rarely used tools instead of buying them.deposits,return reminders and condition photos keep lending safe and simple.
 Template: <TEMPLATE REPO URL, or the folder path on this machine>
 Working folder: Source-Code (the Flutter project lives and runs from here)
 
